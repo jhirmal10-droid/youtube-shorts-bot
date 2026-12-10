@@ -29,6 +29,6 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABY_API_KEY }}
-          CHNNEL_NICHE: "unsolved historical mysteries and true crime facts"
+          CHANNEL_NICHE: "unsolved historical mysteries and true crime facts"
           UPLOAD_PRIVACY: "private"
         run: python pipeline.py
