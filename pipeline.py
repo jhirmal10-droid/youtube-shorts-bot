@@ -51,7 +51,7 @@ async def generate_voice(text: str, output_mp3: str):
         "-af", "afade=t=in:st=0:d=0.015,loudnorm=I=-16:TP=-1.5:LRA=11",
         "-ar", "48000", "-ac", "2", "-c:a", "libmp3lame", "-b:a", "192k",
         output_mp3
-    ], check=True))
+    ], check=True)
 
 def generate_subtitles(audio_path: str, ass_path: str):
     model = WhisperModel("base", device="cpu", compute_type="int8")
