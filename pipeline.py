@@ -16,20 +16,21 @@ load_dotenv()
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 PIXABAY_API_KEY = os.getenv("PIXABY_API_KEY")
-NICHE = os.getenv("CHANNEL_NICHE", "unsolved historical mysteries and true crime facts")
+NICHE = os.getenv("CHANNEL_NICHE", "funny real-life animal moments, hilarious pet behavior, and unexpected wildlife comedy")
 VOICE = "en-US-ChristopherNeural"
 
 def generate_script(niche: str) -> dict:
     client = genai.Client(api_key=GEMINI_API_KEY)
     prompt = f"""
-    Write a gripping 45-second YouTube Short script about: {niche}.
-    Start with a 3-second pattern-interrupt hook. Keep sentences punchy.
+    Write a hilarious, lighthearted 45-second YouTube Short script about: {niche}.
+    Start with a 3-second comedic hook about real animal behavior. Keep sentences punchy, upbeat, and funny—no horror, creepiness, or dark themes.
+    For visual_queries, output simple, literal 1-to-2-word stock video terms that exist on Pixabay (such as "funny dog", "cat playing", "cute puppy", "duck walking", "monkey").
     Return ONLY valid JSON with this exact schema:
     {{
-      "title": "Catchy YouTube title under 60 chars #Shorts",
-      "description": "2-sentence SEO description with relevant hashtags",
-      "narration": "Full spoken voiceover text only, no stage directions",
-      "visual_queries": ["search term 1", "search term 2", "search term 3", "search term 4", "search term 5"]
+        "title": "Catchy funny animal title under 60 chars #Shorts",
+        "description": "2-sentence fun description with animal hashtags",
+        "narration": "Full spoken voiceover text only, no stage directions",
+        "visual_queries": ["search term 1", "search term 2", "search term 3", "search term 4", "search term 5"]
     }}
     """
     response = client.models.generate_content(
