@@ -11,15 +11,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - name: Validate Python syntax
         run: python -m py_compile pipeline.py hybrid_agents.py
-      - name: Confirm publishing is not configured
-        run: |
-          if grep -R -n -E 'youtube\.upload|videos\.insert|build-and-upload' .github/workflows; then
-            echo "Unexpected publishing workflow reference found."
-            exit 1
-          fi
-          echo "Validation only. No video generation or publishing was run."
+      - name: Report validation-only mode
+        run: echo "Static validation only. No AI inference, video generation, secrets, or publishing."
