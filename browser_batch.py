@@ -64,7 +64,13 @@ def main():
  for x in ("ffmpeg","ffprobe","espeak-ng"):
   if not shutil.which(x): raise RuntimeError("Missing executable: "+x)
  OUT.mkdir(exist_ok=True); shutil.rmtree(WORK,ignore_errors=True); WORK.mkdir()
- title,lines=IDEAS[int(os.getenv("GITHUB_RUN_NUMBER","1"))%len(IDEAS)]
+ api_story=OUT/"api_story.json"
+ if api_story.exists():
+  generated=json.loads(api_story.read_text(encoding="utf-8"))
+  title=generated["title"]
+  lines=[(s["animal"],s["character"],s["dialogue"]) for s in generated["scenes"]]
+ else:
+  title,lines=IDEAS[int(os.getenv("GITHUB_RUN_NUMBER","1"))%len(IDEAS)]
  videos=[]; report=[]
  for idx,(animal,name,text) in enumerate(lines,1):
   sd=WORK/f"scene_{idx:02d}"; fd=sd/"frames"; fd.mkdir(parents=True)
