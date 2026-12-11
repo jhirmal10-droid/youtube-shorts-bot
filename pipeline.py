@@ -3,6 +3,7 @@ import json
 import asyncio
 import subprocess
 import requests
+import re
 import edge_tts
 from dotenv import load_dotenv
 from google import genai
@@ -39,8 +40,18 @@ def generate_script(niche: str) -> dict:
     return json.loads(response.text)
 
 async def generate_voice(text: str, output_mp3: str):
-    communicate = edge_tts.Communicate(text, VOICE, rate="+5%")
-    await communicate.save(output_mp3)
+    clean_text = re.sub(r'[*#_`~\[\]()]', '', text)
+    clean_text = clean_text.replace("—", ", ").replace("–", ", ")
+    clean_text = re.sub(r'\s+', ' ', clean_text).strip()
+
+    communicate = edge_tts.Communicate(clean_text, VOICE, rate="+0%")
+    await communicate.save("raw_voice.mp3")
+    subprocess.run([
+        "ffmpeg", "-y", "-i", "raw_voice.mp3",
+        "-af", "afade=t=in:st=0:d=0.015,loudnorm=I=-16:TP=-1.5:LRA=11",
+        "-ar", "48000", "-ac", "2", "-c:a", "libmp3lame", "-b:a", "192k",
+        output_mp3
+    ], check=True))
 
 def generate_subtitles(audio_path: str, ass_path: str):
     model = WhisperModel("base", device="cpu", compute_type="int8")
