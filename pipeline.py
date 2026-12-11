@@ -72,7 +72,7 @@ def safe_slug(value: str, fallback: str) -> str:
     return slug[:40] or fallback
 
 
-def generate_storyboard(niche: str) -> dict[str, Any]:
+def generate_storyboard_legacy(niche: str) -> dict[str, Any]:
     """Ask Gemini for a short scene-by-scene animal dialogue script."""
     client = genai.Client(api_key=GEMINI_API_KEY)
     prompt = f"""
@@ -227,7 +227,7 @@ def build_draft() -> dict[str, Any]:
         shutil.rmtree(WORK_DIR)
     WORK_DIR.mkdir(parents=True)
 
-    storyboard = generate_storyboard(NICHE)
+    storyboard, trend_candidates = run_agent_team(NICHE)
     rendered: list[Path] = []
     sources: list[dict[str, str]] = []
     scene_report: list[dict[str, str]] = []
@@ -258,6 +258,8 @@ def build_draft() -> dict[str, Any]:
         })
 
     concatenate_scenes(rendered, FINAL_VIDEO)
+    print("[Agent 7/7] Quality Assurance: checking rendered video...")
+    qa_report = quality_assurance_agent(FINAL_VIDEO, storyboard)
     report = {
         "status": "DRAFT_ONLY_NOT_UPLOADED",
         "title": storyboard.get("title", "Funny Animal Moments #Shorts"),
@@ -267,7 +269,7 @@ def build_draft() -> dict[str, Any]:
         "format": "1080x1920 vertical, 30 fps",
         "audio": "Separate character TTS dialogue; no narrator",
         "lip_sync": "NOT_IMPLEMENTED: stock footage mouths are not animated or synchronized",
-        "scenes": scene_report,
+        "agent_team": [\n            "Trend Scout", "Trend Analyst", "Creative Director",\n            "Scriptwriter", "Rights & Safety Editor", "Production Manager",\n            "Quality Assurance",\n        ],\n        "trend_source": "Google Trends Trending Searches RSS (not YouTube-specific trend analytics)",\n        "trend_candidates": trend_candidates,\n        "trend_adaptation": storyboard.get("trend_adaptation", {}),\n        "originality_review": storyboard.get("originality_review", {}),\n        "quality_assurance": qa_report,\n        "scenes": scene_report,
         "pixabay_sources": sources,
         "publication": "Manual review and approval required; this pipeline never uploads.",
     }
