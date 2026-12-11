@@ -14,13 +14,15 @@ concurrency:
   cancel-in-progress: false
 jobs:
   produce:
-    if: \${{ inputs.confirm_zero_cost == true }}
+    # Public-repository standard runners are free. Private-repository Actions
+    # can consume included minutes and may bill overages, so fail closed.
+    if: ${{ github.repository_visibility == 'public' && inputs.confirm_zero_cost == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: \${{ github.ref }}
+          ref: ${{ github.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -35,7 +37,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: animal-comedy-draft-\${{ github.run_number }}
+          name: animal-comedy-draft-${{ github.run_number }}
           path: output/
           if-no-files-found: warn
           retention-days: 7
