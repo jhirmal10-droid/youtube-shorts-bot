@@ -170,7 +170,7 @@ if __name__ == "__main__":
     print("Generated Title:", data["title"])
     asyncio.run(generate_voice(data["narration"], "voice.mp3"))
     generate_subtitles("voice.mp3", "subs.ass")
-    clips = fetch_pexels_clips(data["visual_queries"])
+    clips = fetch_pixabay_clips(data["visual_queries"])
     render_video(clips, "voice.mp3", "subs.ass", "final_short.mp4")
     if os.path.exists("youtube_token.json"):
         upload_to_youtube("final_short.mp4", data["title"], data["description"])
