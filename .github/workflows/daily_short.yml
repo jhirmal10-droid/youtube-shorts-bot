@@ -28,7 +28,7 @@ jobs:
       - name: Run Pipeline
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          PIXABAY_API_KEY: ${{ secrets.PIXABY_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           CHANNEL_NICHE: "unsolved historical mysteries and true crime facts"
           UPLOAD_PRIVACY: "private"
         run: python pipeline.py
