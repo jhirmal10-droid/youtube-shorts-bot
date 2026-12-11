@@ -17,12 +17,12 @@ def font(n,b=False):
  p="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if b else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
  return ImageFont.truetype(p,n) if Path(p).exists() else ImageFont.load_default()
 def visemes(text,duration):
- ipa=cmd(["espeak-ng","-q","--ipa=3",text]); chars=[c for c in ipa if not c.isspace()] or list(text.lower())
+ ipa=cmd(["espeak-ng","-q","--ipa=1",text]); chars=[p for p in ipa.split("_") if p] or list(text.lower())
  weights=[1.5 if c in VOWELS else (.65 if c in "ptkbdgmfvszʃʒ" else 1) for c in chars]
  total=sum(weights); t=0; events=[]
  for c,w in zip(chars,weights):
-  span=duration*w/total; c=c.lower()
-  shape=("closed" if c in "pbm" else "teeth" if c in "fv" else "round" if c in "ouʊɔw" else "wide" if c in "eiɪ" else "open" if c in VOWELS else "closed")
+  span=duration*w/total; c=c.lower(); lead=c[0]
+  shape=("closed" if lead in "pbm" else "teeth" if lead in "fv" else "round" if lead in "ouw" else "wide" if lead in "ei" else "open" if lead in VOWELS else "closed")
   events.append((t,t+span,shape)); t+=span
  return events
 def frame(animal,name,line,title,shape):
