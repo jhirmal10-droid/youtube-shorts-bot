@@ -1,0 +1,53 @@
+name: Build and Upload — Animal Comedy (Draft First)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_zero_cost:
+        description: Confirm this run must use only free tools and must not upload
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: animal-comedy-build-review
+  cancel-in-progress: false
+
+jobs:
+  build-and-review:
+    # Standard GitHub-hosted runners are free for public repositories.
+    # This private repository fails closed to avoid possible Actions overage.
+    if: ${{ github.event.repository.private == false && inputs.confirm_zero_cost == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out selected branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install offline rendering tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg ffmpeg espeak-ng fonts-dejavu-core
+          python -m pip install --disable-pip-version-check Pillow
+
+      - name: Build draft and YouTube review package
+        run: python build_and_upload.py --mode draft
+
+      - name: Save review files (no upload)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: animal-comedy-review-${{ github.run_number }}
+          path: output/
+          if-no-files-found: warn
+          retention-days: 7
