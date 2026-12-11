@@ -49,3 +49,8 @@ The workflow is fail-closed for this private repository because private
 GitHub Actions minutes can incur charges after included quota. It will skip
 the rendering job while the repository remains private. Do not make the
 repository public or enable billing to bypass this guard.
+
+
+## Free API keys and A+ safeguards
+
+See [docs/FREE_API_KEYS_AND_A_PLUS.md](docs/FREE_API_KEYS_AND_A_PLUS.md) for the selected Gemini, Pixabay and YouTube Data API credentials, secret names, quota protections, and the additional production advantages. This is an integration inventory; the current draft workflow does not activate these API calls.
