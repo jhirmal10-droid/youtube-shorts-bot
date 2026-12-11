@@ -28,22 +28,28 @@ credential that has ever been committed or shared in a public location.
 
 ## Important current implementation status
 
-The feature-branch `build_and_upload.py --mode draft` currently invokes the
-offline `browser_batch.py` renderer. It does **not** call Gemini, Pixabay or
-YouTube. The original `main` branch `pipeline.py` contains Gemini, Pixabay
-and YouTube upload code, but it is a separate pipeline and must not be copied
-into the draft workflow without review: its upload function can publish when
-a token file is present.
+The feature-branch `build_and_upload.py --mode draft` now calls
+`api_enrichment.py` when `USE_API_ENRICHMENT=1` and both required secrets are
+present. It makes one Gemini storyboard request and a bounded Pixabay lookup
+(maximum one lookup per distinct animal, with at most three results each).
+The generated dialogue is used by the cartoon renderer. Pixabay results are
+saved as source references only; the current rendered video still uses
+original cartoon artwork, not downloaded Pixabay footage. The workflow does
+not use `YOUTUBE_TOKEN_JSON` and contains no upload code.
 
 The current feature-branch workflow:
 - is draft-only;
-- does not read API keys or YouTube OAuth credentials;
+- reads only `GEMINI_API_KEY` and `PIXABAY_API_KEY` for draft enrichment;
+- does not read `YOUTUBE_TOKEN_JSON` or perform YouTube uploads;
 - has a private-repository guard to avoid unexpected GitHub Actions billing;
 - must remain private and must not be run by changing repository visibility.
 
-Therefore, this file is a credential/setup inventory, **not a claim that the
-three API integrations have already been activated**. Do not add keys until
-the API-enabled draft path and its tests are implemented and reviewed.
+The workflow wiring is committed, but it has **not been runtime-tested**.
+The private-repository guard means its production job is skipped while the
+repository remains private. Do not change visibility to bypass that guard.
+Gemini/Pixabay free-tier billing status cannot be verified by GitHub Actions:
+the account owner must keep provider billing disabled. API quota/auth failures
+stop the job; there is no paid fallback. YouTube remains manual-only.
 
 ## A+ production advantages retained
 
