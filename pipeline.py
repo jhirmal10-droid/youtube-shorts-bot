@@ -173,8 +173,7 @@ def concatenate_scenes(scene_files: list[Path], output: Path) -> None:
     with concat_file.open("w", encoding="utf-8") as file:
         for path in scene_files:
             escaped = str(path.resolve()).replace("'", "'\\''")
-            file.write(f"file '{escaped}'
-")
+            file.write(f"file '{escaped}'\n")
     run([
         "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_file),
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
@@ -219,7 +218,7 @@ def trend_scout_agent() -> list[dict[str, str]]:
     unique: list[dict[str, str]] = []
     seen: set[str] = set()
     for item in candidates:
-        key = re.sub(r"\\W+", "", item["topic"].lower())
+        key = re.sub(r"\W+", "", item["topic"].lower())
         if key not in seen:
             seen.add(key)
             unique.append(item)
