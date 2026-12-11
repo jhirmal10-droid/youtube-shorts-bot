@@ -1,0 +1,43 @@
+name: Animal Comedy Studio — Manual Batch
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_zero_cost:
+        description: Confirm this run must use only free, offline tools
+        required: true
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: animal-comedy-batch
+  cancel-in-progress: false
+jobs:
+  produce:
+    # Public-repository standard runners are free. Private-repository Actions
+    # can consume included minutes and may bill overages, so fail closed.
+    if: ${{ github.event.repository.private == false && inputs.confirm_zero_cost == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/ai-animal-comedy-studio
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install offline renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
+          python -m pip install --disable-pip-version-check Pillow
+      - name: Generate draft and lip-sync animation
+        run: python browser_batch.py
+      - name: Upload review-only artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: animal-comedy-draft-${{ github.run_number }}
+          path: output/
+          if-no-files-found: warn
+          retention-days: 7
