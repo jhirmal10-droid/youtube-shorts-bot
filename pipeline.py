@@ -5,7 +5,7 @@ TTS voices. It does NOT animate mouths or perform visual lip-sync: Pixabay
 stock clips are used as the visuals, with each character's speech overlaid.
 Nothing is uploaded to YouTube.
 
-External API/TTS calls are disabled unless ALLOW_EXTERNAL_API_CALLS=1.
+AI inference uses local Ollama only. External production calls (Pixabay and Edge TTS) are disabled unless ALLOW_EXTERNAL_API_CALLS=1.
 """
 from __future__ import annotations
 
@@ -22,13 +22,11 @@ from typing import Any
 import edge_tts
 import requests
 from dotenv import load_dotenv
-from google import genai
+from hybrid_agents import generate_storyboard as generate_local_storyboard, check_local_ollama
 
 load_dotenv()
 
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 PIXABAY_API_KEY = os.getenv("PIXABAY_API_KEY", "").strip()
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 NICHE = os.getenv("CHANNEL_NICHE", "funny animal conversations and unexpected pet reactions")
 ALLOW_EXTERNAL_API_CALLS = os.getenv("ALLOW_EXTERNAL_API_CALLS", "0").lower() in {"1", "true", "yes"}
 OUTPUT_DIR = Path(os.getenv("OUTPUT_DIR", "output"))
@@ -54,8 +52,6 @@ def require_tools() -> None:
             "External calls are disabled. Set ALLOW_EXTERNAL_API_CALLS=1 only "
             "after confirming the Gemini/Pixabay quotas and Edge TTS usage are acceptable."
         )
-    if not GEMINI_API_KEY:
-        raise RuntimeError("GEMINI_API_KEY is missing.")
     if not PIXABAY_API_KEY:
         raise RuntimeError("PIXABAY_API_KEY is missing.")
     for executable in ("ffmpeg", "ffprobe"):
@@ -237,44 +233,8 @@ def trend_analyst_agent(candidates: list[dict[str, str]]) -> list[dict[str, str]
 
 
 def creative_team_agent(niche: str, trends: list[dict[str, str]]) -> dict[str, Any]:
-    # One Gemini request coordinates the creative roles to reduce API usage.
-    client = genai.Client(api_key=GEMINI_API_KEY)
-    prompt = f"""
-Act as a coordinated team: Trend Analyst, Creative Director, Scriptwriter,
-and Rights & Safety Editor.
-Channel niche: {niche}
-Current Google Trends RSS candidates (not YouTube view rankings):
-{json.dumps(trends, ensure_ascii=False)}
-
-Select at most ONE relevant trend. Adapt only broad transferable elements
-(topic, hook structure, contrast, pacing, or audience curiosity). Do NOT copy
-any article, creator, video, script, catchphrase, character, thumbnail, or
-distinctive presentation. Create a genuinely original animal-comedy idea.
-If no trend fits, use an evergreen animal idea and report no trend selected.
-
-Create 3–5 scenes for a 30–45 second family-friendly Short. Animals speak
-themselves in first-person human dialogue; no narrator, subtitles, cruelty,
-or horror. Give each animal a short Pixabay visual query and distinct voice
-personality. Include a setup and payoff. Return JSON only:
-{{
- "title":"original title under 60 characters",
- "description":"two-sentence description with hashtags",
- "trend_adaptation":{{"selected_topic":"","country":"","transferable_elements":[],
- "original_angle":"","why_relevant":"","source_url":""}},
- "originality_review":{{"passed":true,"notes":"original wording; no imitation"}},
- "scenes":[{{"animal":"dog","character_name":"Biscuit",
- "dialogue":"short original dialogue","visual_query":"funny dog","emotion":"excited"}}]
-}}
-"""
-    response = client.models.generate_content(
-        model=GEMINI_MODEL, contents=prompt,
-        config={"response_mime_type": "application/json"},
-    )
-    data = json.loads(response.text or "{}")
-    validate_storyboard(data)
-    if data.get("originality_review", {}).get("passed") is not True:
-        raise ValueError("Rights & Safety Editor rejected this concept.")
-    return data
+    """Delegate creative work to distinct local Ollama role agents."""
+    return generate_local_storyboard(niche, trends)
 
 
 def quality_assurance_agent(video_path: Path, storyboard: dict[str, Any]) -> dict[str, Any]:
@@ -297,6 +257,8 @@ def quality_assurance_agent(video_path: Path, storyboard: dict[str, Any]) -> dic
 
 
 def run_agent_team(niche: str) -> tuple[dict[str, Any], list[dict[str, str]]]:
+    print("[Local AI] Checking Ollama model availability...")
+    print(json.dumps(check_local_ollama(), indent=2))
     print("[Agent 1/7] Trend Scout: fetching latest public search trends...")
     raw = trend_scout_agent()
     print(f"[Agent 2/7] Trend Analyst: ranking {len(raw)} topics...")
@@ -361,6 +323,7 @@ def build_draft() -> dict[str, Any]:
             "Quality Assurance",
         ],
         "trend_source": "Google Trends Trending Searches RSS (not YouTube-specific trend analytics)",
+        "ai_execution": storyboard.get("agent_execution", {"provider": "Ollama local", "cloud_inference": False}),
         "trend_candidates": trend_candidates,
         "trend_adaptation": storyboard.get("trend_adaptation", {}),
         "originality_review": storyboard.get("originality_review", {}),
