@@ -37,7 +37,7 @@ jobs:
       - name: Install offline rendering tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg ffmpeg espeak-ng fonts-dejavu-core
+          sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
           python -m pip install --disable-pip-version-check Pillow
 
       - name: Build draft and YouTube review package
