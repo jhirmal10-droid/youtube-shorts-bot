@@ -1,35 +1,43 @@
-# Browser-only autonomous batch architecture
+# Browser-local animal comedy architecture
 
-## Current zero-cost safety status
+## Current implementation
 
-The repository is private. GitHub Actions standard runners are free for public repositories, while private repositories use plan allowances and can incur overage charges. The workflow is now fail-closed: it only starts a render job when the repository is public AND the zero-cost confirmation is checked. In this private repository, a manual dispatch will skip the compute job.
+The new `browser_studio/index.html` is a standalone client-side prototype:
+- UI and orchestration run in the browser.
+- Creative Director / Scriptwriter / Reviewer labels represent simple deterministic template and keyword-check helpers. They are not autonomous LLM agents and do not fetch live trends.
+- Animal artwork is drawn with HTML Canvas.
+- The user records dialogue with the device microphone.
+- Canvas animation and microphone audio are combined with MediaRecorder.
+- Mouth opening follows microphone amplitude. This is audio-reactive cartoon animation, not phoneme-aligned lip-sync and not animation of real animal footage.
+- Output is downloaded locally as MP4 or WebM only if the browser supports the relevant MediaRecorder format.
 
-Do not make this repository public just to obtain free compute; that would expose its source and project history. Do not run private Actions jobs unless billing is checked and a hard no-spend configuration is confirmed.
+## Zero-cost guardrails
 
-## Production design
+- No cloud AI, external API, subscription, trial, credit, remote GPU, or paid fallback is called by the browser prototype.
+- Browser compute, memory, microphone and battery are supplied by the user's device.
+- No data is uploaded by the prototype.
+- No YouTube credentials or publishing step exist.
+- Human review and explicit approval remain mandatory before any future publishing integration.
 
-- Browser control: static dashboard at docs/index.html linking to GitHub Actions.
-- Execution: temporary Ubuntu runner, only eligible when the repository is public and the zero-cost confirmation is true.
-- Creative generation: deterministic original family-friendly comedy templates. No hosted LLM is used because AED 0 cannot guarantee unlimited free inference.
-- Voice: offline eSpeak NG.
-- Animal animation: original 2D cartoon frames with approximate IPA-sequence-to-viseme mouth shapes.
-- Rendering: FFmpeg, 1080x1920 MP4.
-- QA: file size, duration, resolution and scene-count checks.
-- Delivery: review-only artifact, subject to GitHub artifact retention limits.
-- Publication: no upload step or YouTube credentials. Manual approval remains mandatory.
+## iPhone/browser limitations
 
-## Browser-only reality
+The prototype requires microphone permission, Canvas captureStream and MediaRecorder. Support and export format vary by browser version. iPhone Safari behavior has not yet been tested in this project. If recording APIs are unavailable, the prototype displays an error and stops; it does not switch to a paid service. Large or long recordings may exhaust mobile memory or battery.
 
-The static dashboard can run in a browser. Heavy rendering cannot be guaranteed remotely at AED 0. The genuinely no-subscription route is client-side rendering in a compatible browser, but mobile browser support and performance must be tested on the actual iPhone before adopting WebGPU/WebCodecs-heavy editors. No unlimited remote GPU provider has been verified as permanently free.
+The GitHub file preview is not itself an execution environment. A static HTML file must be opened in a browser context that permits microphone access. Because this repository is private and GitHub Pages is not enabled, the file is currently source in the repository, not a hosted live web app.
 
-## Candidate local-in-browser editors
+## Existing separate prototypes
 
-See [FREE_PLATFORM_AUDIT.md](FREE_PLATFORM_AUDIT.md). Vikado, My Motion Studio, FreeCut and StratosCut are candidates only; none is yet integrated or validated on iPhone Safari.
+- `hybrid_agents.py`: three role prompts (Creative Director, Animal Dialogue Scriptwriter, Rights and Safety Reviewer) using local Ollama at 127.0.0.1. It is not browser-only and is not connected to the browser studio.
+- `browser_batch.py`: deterministic cartoon video renderer requiring Python, Pillow, eSpeak NG and FFmpeg on a machine with those tools. It is not run by the browser studio.
+- `.github/workflows/animal_comedy_batch.yml`: manual workflow, fail-closed for private repositories. Its render job skips this private repository to avoid unexpected Actions compute or billing.
 
-## Production limitations
+## Not yet implemented / verified
 
-- Templates are not an online AI language model.
-- IPA-sequence-to-viseme timing is approximate, not forced phoneme alignment.
-- Stylized 2D animal characters are used; this is not neural lip-sync on real animal footage.
-- No external footage, music, paid API, cloud inference, GPU rental, or automatic paid fallback is configured.
-- No video is uploaded to YouTube. Human approval is required.
+- No autonomous multi-agent LLM orchestration in the browser.
+- No live YouTube trend discovery.
+- No real-animal video lip-sync or phoneme-level forced alignment.
+- No multi-character voice synthesis pipeline in the browser.
+- No iPhone Safari end-to-end recording test.
+- No generated MP4/WebM artifact has been verified from this prototype.
+
+Do not make the repository public, enable billing, run remote compute, merge, deploy, or publish to bypass these limitations. Keep the project draft-only and AED 0.
