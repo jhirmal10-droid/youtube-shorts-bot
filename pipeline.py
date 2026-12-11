@@ -220,74 +220,6 @@ def concatenate_scenes(scene_files: list[Path], output: Path) -> None:
     ])
 
 
-def build_draft() -> dict[str, Any]:
-    require_tools()
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    if WORK_DIR.exists():
-        shutil.rmtree(WORK_DIR)
-    WORK_DIR.mkdir(parents=True)
-
-    storyboard, trend_candidates = run_agent_team(NICHE)
-    rendered: list[Path] = []
-    sources: list[dict[str, str]] = []
-    scene_report: list[dict[str, str]] = []
-
-    for index, scene in enumerate(storyboard["scenes"], start=1):
-        animal = safe_slug(scene["animal"], "animal")
-        scene_dir = WORK_DIR / f"scene_{index:02d}"
-        scene_dir.mkdir()
-        clip_path = scene_dir / "visual.mp4"
-        speech_path = scene_dir / "dialogue.mp3"
-        segment_path = scene_dir / "segment.mp4"
-
-        source = fetch_pixabay_clip(scene["visual_query"], clip_path)
-        voice = VOICE_BY_CHARACTER.get(animal, VOICE_BY_CHARACTER["default"])
-        asyncio.run(create_speech(scene["dialogue"], voice, speech_path))
-        duration = min(9.0, max(3.5, get_duration(speech_path) + 0.6))
-        render_scene(clip_path, speech_path, segment_path, duration)
-
-        rendered.append(segment_path)
-        sources.append(source)
-        scene_report.append({
-            "animal": scene["animal"],
-            "character_name": scene["character_name"],
-            "dialogue": scene["dialogue"],
-            "emotion": scene.get("emotion", ""),
-            "voice": voice,
-            "visual_query": scene["visual_query"],
-        })
-
-    concatenate_scenes(rendered, FINAL_VIDEO)
-    print("[Agent 7/7] Quality Assurance: checking rendered video...")
-    qa_report = quality_assurance_agent(FINAL_VIDEO, storyboard)
-    report = {
-        "status": "DRAFT_ONLY_NOT_UPLOADED",
-        "title": storyboard.get("title", "Funny Animal Moments #Shorts"),
-        "description": storyboard.get("description", ""),
-        "video_file": str(FINAL_VIDEO),
-        "duration_seconds": round(get_duration(FINAL_VIDEO), 2),
-        "format": "1080x1920 vertical, 30 fps",
-        "audio": "Separate character TTS dialogue; no narrator",
-        "lip_sync": "NOT_IMPLEMENTED: stock footage mouths are not animated or synchronized",
-        "agent_team": [\n            "Trend Scout", "Trend Analyst", "Creative Director",\n            "Scriptwriter", "Rights & Safety Editor", "Production Manager",\n            "Quality Assurance",\n        ],\n        "trend_source": "Google Trends Trending Searches RSS (not YouTube-specific trend analytics)",\n        "trend_candidates": trend_candidates,\n        "trend_adaptation": storyboard.get("trend_adaptation", {}),\n        "originality_review": storyboard.get("originality_review", {}),\n        "quality_assurance": qa_report,\n        "scenes": scene_report,
-        "pixabay_sources": sources,
-        "publication": "Manual review and approval required; this pipeline never uploads.",
-    }
-    REPORT_FILE.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-    return report
-
-
-if __name__ == "__main__":
-    try:
-        result = build_draft()
-        print(json.dumps(result, indent=2, ensure_ascii=False))
-        print(f"Draft video: {FINAL_VIDEO}")
-        print(f"Review report: {REPORT_FILE}")
-    except Exception as error:
-        print(f"Pipeline stopped: {error}", file=sys.stderr)
-        raise
-
-
 # Coordinated workflow agents. Trend discovery uses Google's public RSS feed;
 # it does not claim to measure YouTube view counts or channel analytics.
 import xml.etree.ElementTree as ET
@@ -410,3 +342,73 @@ def run_agent_team(niche: str) -> tuple[dict[str, Any], list[dict[str, str]]]:
     print("[Agents 3–5/7] Creative Director, Scriptwriter, Rights & Safety Editor...")
     story = creative_team_agent(niche, shortlist)
     return story, raw
+
+
+def build_draft() -> dict[str, Any]:
+    require_tools()
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    if WORK_DIR.exists():
+        shutil.rmtree(WORK_DIR)
+    WORK_DIR.mkdir(parents=True)
+
+    storyboard, trend_candidates = run_agent_team(NICHE)
+    rendered: list[Path] = []
+    sources: list[dict[str, str]] = []
+    scene_report: list[dict[str, str]] = []
+
+    for index, scene in enumerate(storyboard["scenes"], start=1):
+        animal = safe_slug(scene["animal"], "animal")
+        scene_dir = WORK_DIR / f"scene_{index:02d}"
+        scene_dir.mkdir()
+        clip_path = scene_dir / "visual.mp4"
+        speech_path = scene_dir / "dialogue.mp3"
+        segment_path = scene_dir / "segment.mp4"
+
+        source = fetch_pixabay_clip(scene["visual_query"], clip_path)
+        voice = VOICE_BY_CHARACTER.get(animal, VOICE_BY_CHARACTER["default"])
+        asyncio.run(create_speech(scene["dialogue"], voice, speech_path))
+        duration = min(9.0, max(3.5, get_duration(speech_path) + 0.6))
+        render_scene(clip_path, speech_path, segment_path, duration)
+
+        rendered.append(segment_path)
+        sources.append(source)
+        scene_report.append({
+            "animal": scene["animal"],
+            "character_name": scene["character_name"],
+            "dialogue": scene["dialogue"],
+            "emotion": scene.get("emotion", ""),
+            "voice": voice,
+            "visual_query": scene["visual_query"],
+        })
+
+    concatenate_scenes(rendered, FINAL_VIDEO)
+    print("[Agent 7/7] Quality Assurance: checking rendered video...")
+    qa_report = quality_assurance_agent(FINAL_VIDEO, storyboard)
+    report = {
+        "status": "DRAFT_ONLY_NOT_UPLOADED",
+        "title": storyboard.get("title", "Funny Animal Moments #Shorts"),
+        "description": storyboard.get("description", ""),
+        "video_file": str(FINAL_VIDEO),
+        "duration_seconds": round(get_duration(FINAL_VIDEO), 2),
+        "format": "1080x1920 vertical, 30 fps",
+        "audio": "Separate character TTS dialogue; no narrator",
+        "lip_sync": "NOT_IMPLEMENTED: stock footage mouths are not animated or synchronized",
+        "agent_team": [\n            "Trend Scout", "Trend Analyst", "Creative Director",\n            "Scriptwriter", "Rights & Safety Editor", "Production Manager",\n            "Quality Assurance",\n        ],\n        "trend_source": "Google Trends Trending Searches RSS (not YouTube-specific trend analytics)",\n        "trend_candidates": trend_candidates,\n        "trend_adaptation": storyboard.get("trend_adaptation", {}),\n        "originality_review": storyboard.get("originality_review", {}),\n        "quality_assurance": qa_report,\n        "scenes": scene_report,
+        "pixabay_sources": sources,
+        "publication": "Manual review and approval required; this pipeline never uploads.",
+    }
+    REPORT_FILE.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    return report
+
+
+if __name__ == "__main__":
+    try:
+        result = build_draft()
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        print(f"Draft video: {FINAL_VIDEO}")
+        print(f"Review report: {REPORT_FILE}")
+    except Exception as error:
+        print(f"Pipeline stopped: {error}", file=sys.stderr)
+        raise
+
+
