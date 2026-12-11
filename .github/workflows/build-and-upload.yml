@@ -23,6 +23,11 @@ jobs:
     if: ${{ github.event.repository.private == false && inputs.confirm_zero_cost == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+      GEMINI_MODEL: gemini-2.5-flash
+      USE_API_ENRICHMENT: "1"
     steps:
       - name: Check out selected branch
         uses: actions/checkout@v4
