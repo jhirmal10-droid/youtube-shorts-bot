@@ -77,22 +77,41 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     with open(ass_path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
 
-def Pixabay's video API ([https://pixabay.com/api/videos/?key=](https://pixabay.com/api/videos/?key=)...)
+def fetch_pixabay_clips(queries: list[str], output_dir: str = "clips") -> list[str]:
+    os.makedirs(output_dir, exist_ok=True)
+    api_key = os.environ["PIXABAY_API_KEY"]
+    clip_paths = []
     for idx, query in enumerate(queries):
-        url = f"https://api.pexels.com/videos/search?query={requests.utils.quote(query)}&orientation=portrait&size=medium&per_page=3"
-        res = requests.get(url, headers=headers, timeout=15).json()
-        videos = res.get("videos", [])
-        if not videos:
+        resp = requests.get(
+            "https://pixabay.com/api/videos/",
+            params={
+                "key": api_key,
+                "q": query,
+                "orientation": "vertical",
+                "per_page": 5,
+            },
+            timeout=20,
+        )
+        resp.raise_for_status()
+        hits = resp.json().get("hits", [])
+        if not hits:
             continue
-        files = sorted(videos[0]["video_files"], key=lambda x: x.get("width", 0), reverse=True)
-        mp4_url = next((f["link"] for f in files if f["file_type"] == "video/mp4"), None)
-        if mp4_url:
-            path = f"clip_{idx}.mp4"
-            with open(path, "wb") as f:
-                f.write(requests.get(mp4_url, timeout=30).content)
-            clip_paths.append(path)
+        videos = hits[0].get("videos", {})
+        video_url = (
+            videos.get("medium", {}).get("url")
+            or videos.get("large", {}).get("url")
+            or videos.get("small", {}).get("url")
+        )
+        if not video_url:
+            continue
+        clip_path = os.path.join(output_dir, f"clip_{idx}.mp4")
+        with requests.get(video_url, stream=True, timeout=60) as r:
+            r.raise_for_status()
+            with open(clip_path, "wb") as f:
+                for chunk in r.iter_content(chunk_size=8192):
+                    f.write(chunk)
+        clip_paths.append(clip_path)
     return clip_paths
-
 def render_video(clips: list[str], audio_path: str, ass_path: str, output_mp4: str):
     probe = subprocess.check_output([
         "ffprobe", "-v", "error", "-show_entries", "format=duration",
