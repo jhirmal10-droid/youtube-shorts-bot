@@ -163,3 +163,15 @@ def check_local_ollama() -> dict[str, str]:
             f"Available models: {', '.join(models) or 'none'}"
         )
     return {"host": OLLAMA_HOST, "model": OLLAMA_MODEL, "status": "ready"}
+
+
+if __name__ == "__main__":
+    try:
+        print(json.dumps(check_local_ollama(), indent=2))
+        preview = generate_storyboard(
+            os.getenv("CHANNEL_NICHE", "funny animal conversations"),
+            [],
+        )
+        print(json.dumps(preview, indent=2, ensure_ascii=False))
+    except Exception as exc:
+        raise SystemExit(f"Local agent preview stopped: {exc}")
