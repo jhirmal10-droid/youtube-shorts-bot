@@ -72,44 +72,6 @@ def safe_slug(value: str, fallback: str) -> str:
     return slug[:40] or fallback
 
 
-def generate_storyboard_legacy(niche: str) -> dict[str, Any]:
-    """Ask Gemini for a short scene-by-scene animal dialogue script."""
-    client = genai.Client(api_key=GEMINI_API_KEY)
-    prompt = f"""
-Create one original, family-friendly, funny 30–45 second YouTube Short about: {niche}
-
-Requirements:
-- 3 to 5 scenes, each featuring one clearly identified animal character.
-- The animals speak directly in first person using short, natural human dialogue.
-- No narrator, no voiceover narrator, no subtitles, no horror, no cruelty.
-- Each line should be punchy and easy to speak aloud.
-- Give each animal a distinct personality and a visual search query (1–3 simple words).
-- The joke should have a setup and a clear payoff.
-- Return ONLY valid JSON matching this schema:
-{{
-  "title": "short catchy title under 60 characters",
-  "description": "two-sentence description with relevant hashtags",
-  "scenes": [
-    {{
-      "animal": "dog",
-      "character_name": "Biscuit",
-      "dialogue": "I heard you say walk. I am already at the door.",
-      "visual_query": "funny dog",
-      "emotion": "excited"
-    }}
-  ]
-}}
-"""
-    response = client.models.generate_content(
-        model=GEMINI_MODEL,
-        contents=prompt,
-        config={"response_mime_type": "application/json"},
-    )
-    data = json.loads(response.text or "{}")
-    validate_storyboard(data)
-    return data
-
-
 def validate_storyboard(data: dict[str, Any]) -> None:
     scenes = data.get("scenes")
     if not isinstance(scenes, list) or not 3 <= len(scenes) <= 5:
@@ -368,7 +330,7 @@ def build_draft() -> dict[str, Any]:
         source = fetch_pixabay_clip(scene["visual_query"], clip_path)
         voice = VOICE_BY_CHARACTER.get(animal, VOICE_BY_CHARACTER["default"])
         asyncio.run(create_speech(scene["dialogue"], voice, speech_path))
-        duration = min(9.0, max(3.5, get_duration(speech_path) + 0.6))
+        duration = min(9.0, max(5.5, get_duration(speech_path) + 0.6))
         render_scene(clip_path, speech_path, segment_path, duration)
 
         rendered.append(segment_path)
