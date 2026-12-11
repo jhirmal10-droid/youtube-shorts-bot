@@ -38,7 +38,7 @@ In another Terminal, install project requirements and configure:
 cp .env.example .env
 ```
 
-Set `OLLAMA_MODEL=llama3.2:3b`. A 3B quantized model is a practical starting
+Set `OLLAMA_MODEL=llama3.2:3b`. First test only the local agent team (no Pixabay, TTS, or video generation) with `python hybrid_agents.py`. A 3B quantized model is a practical starting
 point for 8 GB RAM, but performance depends on macOS, other running apps, and
 available memory. Close memory-heavy apps. Larger models may be too slow or
 fail to load.
