@@ -211,7 +211,8 @@ def concatenate_scenes(scene_files: list[Path], output: Path) -> None:
     with concat_file.open("w", encoding="utf-8") as file:
         for path in scene_files:
             escaped = str(path.resolve()).replace("'", "'\\''")
-            file.write(f"file '{escaped}'\n")
+            file.write(f"file '{escaped}'
+")
     run([
         "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_file),
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
@@ -393,7 +394,17 @@ def build_draft() -> dict[str, Any]:
         "format": "1080x1920 vertical, 30 fps",
         "audio": "Separate character TTS dialogue; no narrator",
         "lip_sync": "NOT_IMPLEMENTED: stock footage mouths are not animated or synchronized",
-        "agent_team": [\n            "Trend Scout", "Trend Analyst", "Creative Director",\n            "Scriptwriter", "Rights & Safety Editor", "Production Manager",\n            "Quality Assurance",\n        ],\n        "trend_source": "Google Trends Trending Searches RSS (not YouTube-specific trend analytics)",\n        "trend_candidates": trend_candidates,\n        "trend_adaptation": storyboard.get("trend_adaptation", {}),\n        "originality_review": storyboard.get("originality_review", {}),\n        "quality_assurance": qa_report,\n        "scenes": scene_report,
+        "agent_team": [
+            "Trend Scout", "Trend Analyst", "Creative Director",
+            "Scriptwriter", "Rights & Safety Editor", "Production Manager",
+            "Quality Assurance",
+        ],
+        "trend_source": "Google Trends Trending Searches RSS (not YouTube-specific trend analytics)",
+        "trend_candidates": trend_candidates,
+        "trend_adaptation": storyboard.get("trend_adaptation", {}),
+        "originality_review": storyboard.get("originality_review", {}),
+        "quality_assurance": qa_report,
+        "scenes": scene_report,
         "pixabay_sources": sources,
         "publication": "Manual review and approval required; this pipeline never uploads.",
     }
