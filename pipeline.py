@@ -50,7 +50,7 @@ def require_tools() -> None:
     if not ALLOW_EXTERNAL_API_CALLS:
         raise RuntimeError(
             "External calls are disabled. Set ALLOW_EXTERNAL_API_CALLS=1 only "
-            "after confirming the Gemini/Pixabay quotas and Edge TTS usage are acceptable."
+            "after confirming Pixabay free-quota availability and Edge TTS terms/availability."
         )
     if not PIXABAY_API_KEY:
         raise RuntimeError("PIXABAY_API_KEY is missing.")
@@ -319,7 +319,7 @@ def build_draft() -> dict[str, Any]:
         "lip_sync": "NOT_IMPLEMENTED: stock footage mouths are not animated or synchronized",
         "agent_team": [
             "Trend Scout", "Trend Analyst", "Creative Director",
-            "Scriptwriter", "Rights & Safety Editor", "Production Manager",
+            "Animal Dialogue Scriptwriter", "Rights and Safety Reviewer", "Production Manager",
             "Quality Assurance",
         ],
         "trend_source": "Google Trends Trending Searches RSS (not YouTube-specific trend analytics)",
