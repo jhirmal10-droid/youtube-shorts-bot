@@ -1,34 +1,25 @@
-name: Daily Faceless YouTube Short
+name: Safe project validation
 
 on:
-  schedule:
-    - cron: '0 14 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  build-and-upload:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-
-      - name: Install FFmpeg and Fonts
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
-
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-
-      - name: Write YouTube OAuth Token
-        run: echo '${{ secrets.YOUTUBE_TOKEN_JSON }}' > youtube_token.json
-
-      - name: Run Pipeline
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
-          CHANNEL_NICHE: "unsolved historical mysteries and true crime facts"
-          UPLOAD_PRIVACY: "private"
-        run: python pipeline.py
+          python-version: "3.11"
+      - name: Validate Python syntax
+        run: python -m py_compile pipeline.py hybrid_agents.py
+      - name: Confirm publishing is not configured
+        run: |
+          if grep -R -n -E 'youtube\.upload|videos\.insert|build-and-upload' .github/workflows; then
+            echo "Unexpected publishing workflow reference found."
+            exit 1
+          fi
+          echo "Validation only. No video generation or publishing was run."
