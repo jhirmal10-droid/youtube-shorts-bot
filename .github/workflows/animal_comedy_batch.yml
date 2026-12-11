@@ -16,7 +16,7 @@ jobs:
   produce:
     # Public-repository standard runners are free. Private-repository Actions
     # can consume included minutes and may bill overages, so fail closed.
-    if: ${{ github.repository_visibility == 'public' && inputs.confirm_zero_cost == true }}
+    if: ${{ github.event.repository.private == false && inputs.confirm_zero_cost == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
