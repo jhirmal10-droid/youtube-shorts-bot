@@ -39,7 +39,7 @@ def generate_script(niche: str) -> dict:
     )
     return json.loads(response.text)
 
-async def generate_voice(text: str, output_mp3: str):
+async def generate_voice(text: str, output_wav: str):
     clean_text = re.sub(r'[*#_`~\[\]()]', '', text)
     clean_text = clean_text.replace("—", ", ").replace("–", ", ")
     clean_text = re.sub(r'\s+', ' ', clean_text).strip()
@@ -48,9 +48,9 @@ async def generate_voice(text: str, output_mp3: str):
     await communicate.save("raw_voice.mp3")
     subprocess.run([
         "ffmpeg", "-y", "-i", "raw_voice.mp3",
-        "-af", "afade=t=in:st=0:d=0.015,loudnorm=I=-16:TP=-1.5:LRA=11",
-        "-ar", "48000", "-ac", "2", "-c:a", "libmp3lame", "-b:a", "192k",
-        output_mp3
+        "-af", "adelay=150|150,apad=pad_dur=0.25,loudnorm=I=-16:TP=-1.5:LRA=11",
+        "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le",
+        output_wav
     ], check=True)
 
 def generate_subtitles(audio_path: str, ass_path: str):
@@ -150,8 +150,10 @@ def render_video(clips: list[str], audio_path: str, ass_path: str, output_mp4: s
         "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "concat.txt",
         "-i", audio_path,
         "-vf", f"ass={ass_path}",
+        "-af", "aresample=async=1:first_pts=0",
         "-c:v", "libx264", "-preset", "medium", "-crf", "23",
-        "-c:a", "aac", "-b:a", "192k", "-shortest", output_mp4
+        "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
+        output_mp4
     ], check=True)
 
 def upload_to_youtube(video_path: str, title: str, description: str):
@@ -179,9 +181,9 @@ def upload_to_youtube(video_path: str, title: str, description: str):
 if __name__ == "__main__":
     data = generate_script(NICHE)
     print("Generated Title:", data["title"])
-    asyncio.run(generate_voice(data["narration"], "voice.mp3"))
-    generate_subtitles("voice.mp3", "subs.ass")
+    asyncio.run(generate_voice(data["narration"], "voice.wav"))
+    generate_subtitles("voice.wav", "subs.ass")
     clips = fetch_pixabay_clips(data["visual_queries"])
-    render_video(clips, "voice.mp3", "subs.ass", "final_short.mp4")
+render_video(clips, "voice.wav", "subs.ass", "final_short.mp4")
     if os.path.exists("youtube_token.json"):
         upload_to_youtube("final_short.mp4", data["title"], data["description"])
