@@ -286,3 +286,127 @@ if __name__ == "__main__":
     except Exception as error:
         print(f"Pipeline stopped: {error}", file=sys.stderr)
         raise
+
+
+# Coordinated workflow agents. Trend discovery uses Google's public RSS feed;
+# it does not claim to measure YouTube view counts or channel analytics.
+import xml.etree.ElementTree as ET
+
+TREND_FEEDS = {
+    "US": "https://trends.google.com/trending/rss?geo=US",
+    "AE": "https://trends.google.com/trending/rss?geo=AE",
+}
+TREND_COUNTRIES = [
+    c.strip().upper() for c in os.getenv("TREND_COUNTRIES", "US,AE").split(",")
+    if c.strip().upper() in TREND_FEEDS
+]
+
+
+def trend_scout_agent() -> list[dict[str, str]]:
+    candidates: list[dict[str, str]] = []
+    for country in TREND_COUNTRIES:
+        try:
+            response = requests.get(TREND_FEEDS[country], timeout=20,
+                                    headers={"User-Agent": "AnimalComedyStudio/1.0"})
+            response.raise_for_status()
+            root = ET.fromstring(response.content)
+            for item in root.findall(".//item")[:25]:
+                topic = (item.findtext("title") or "").strip()
+                if topic:
+                    candidates.append({
+                        "topic": topic[:180],
+                        "country": country,
+                        "source_url": (item.findtext("link") or "").strip(),
+                        "source": "Google Trends Trending Searches RSS",
+                    })
+        except (requests.RequestException, ET.ParseError) as exc:
+            print(f"Trend Scout: {country} feed unavailable: {exc}", file=sys.stderr)
+    unique: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for item in candidates:
+        key = re.sub(r"\\W+", "", item["topic"].lower())
+        if key not in seen:
+            seen.add(key)
+            unique.append(item)
+    return unique[:30]
+
+
+def trend_analyst_agent(candidates: list[dict[str, str]]) -> list[dict[str, str]]:
+    terms = ("animal", "pet", "dog", "cat", "bird", "wildlife", "food", "sports",
+             "music", "movie", "game", "weather", "holiday", "technology")
+    ranked = []
+    for item in candidates:
+        score = sum(2 for term in terms if term in item["topic"].lower())
+        ranked.append((score, item))
+    ranked.sort(key=lambda pair: pair[0], reverse=True)
+    return [item for _, item in ranked[:12]]
+
+
+def creative_team_agent(niche: str, trends: list[dict[str, str]]) -> dict[str, Any]:
+    # One Gemini request coordinates the creative roles to reduce API usage.
+    client = genai.Client(api_key=GEMINI_API_KEY)
+    prompt = f"""
+Act as a coordinated team: Trend Analyst, Creative Director, Scriptwriter,
+and Rights & Safety Editor.
+Channel niche: {niche}
+Current Google Trends RSS candidates (not YouTube view rankings):
+{json.dumps(trends, ensure_ascii=False)}
+
+Select at most ONE relevant trend. Adapt only broad transferable elements
+(topic, hook structure, contrast, pacing, or audience curiosity). Do NOT copy
+any article, creator, video, script, catchphrase, character, thumbnail, or
+distinctive presentation. Create a genuinely original animal-comedy idea.
+If no trend fits, use an evergreen animal idea and report no trend selected.
+
+Create 3–5 scenes for a 30–45 second family-friendly Short. Animals speak
+themselves in first-person human dialogue; no narrator, subtitles, cruelty,
+or horror. Give each animal a short Pixabay visual query and distinct voice
+personality. Include a setup and payoff. Return JSON only:
+{{
+ "title":"original title under 60 characters",
+ "description":"two-sentence description with hashtags",
+ "trend_adaptation":{{"selected_topic":"","country":"","transferable_elements":[],
+ "original_angle":"","why_relevant":"","source_url":""}},
+ "originality_review":{{"passed":true,"notes":"original wording; no imitation"}},
+ "scenes":[{{"animal":"dog","character_name":"Biscuit",
+ "dialogue":"short original dialogue","visual_query":"funny dog","emotion":"excited"}}]
+}}
+"""
+    response = client.models.generate_content(
+        model=GEMINI_MODEL, contents=prompt,
+        config={"response_mime_type": "application/json"},
+    )
+    data = json.loads(response.text or "{}")
+    validate_storyboard(data)
+    if data.get("originality_review", {}).get("passed") is not True:
+        raise ValueError("Rights & Safety Editor rejected this concept.")
+    return data
+
+
+def quality_assurance_agent(video_path: Path, storyboard: dict[str, Any]) -> dict[str, Any]:
+    if not video_path.exists() or video_path.stat().st_size < 50_000:
+        raise RuntimeError("QA failed: output video missing or too small.")
+    duration = get_duration(video_path)
+    if not 15 <= duration <= 60:
+        raise RuntimeError(f"QA failed: duration {duration:.1f}s is outside 15–60s.")
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0",
+         "-show_entries", "stream=width,height", "-of", "json", str(video_path)],
+        check=True, capture_output=True, text=True,
+    )
+    stream = json.loads(probe.stdout)["streams"][0]
+    if (stream.get("width"), stream.get("height")) != (1080, 1920):
+        raise RuntimeError("QA failed: expected 1080x1920 video.")
+    return {"passed": True, "duration_seconds": round(duration, 2),
+            "resolution": "1080x1920", "scene_count": len(storyboard["scenes"]),
+            "manual_review_required": True}
+
+
+def run_agent_team(niche: str) -> tuple[dict[str, Any], list[dict[str, str]]]:
+    print("[Agent 1/7] Trend Scout: fetching latest public search trends...")
+    raw = trend_scout_agent()
+    print(f"[Agent 2/7] Trend Analyst: ranking {len(raw)} topics...")
+    shortlist = trend_analyst_agent(raw)
+    print("[Agents 3–5/7] Creative Director, Scriptwriter, Rights & Safety Editor...")
+    story = creative_team_agent(niche, shortlist)
+    return story, raw
