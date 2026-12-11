@@ -14,7 +14,7 @@ from googleapiclient.http import MediaFileUpload
 load_dotenv()
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-PEXELS_API_KEY = os.getenv("PEXELS_API_KEY")
+PIXABAY_API_KEY = os.getenv("PIXABY_API_KEY")
 NICHE = os.getenv("CHANNEL_NICHE", "unsolved historical mysteries and true crime facts")
 VOICE = "en-US-ChristopherNeural"
 
@@ -77,9 +77,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     with open(ass_path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
 
-def fetch_pexels_clips(queries: list[str]) -> list[str]:
-    headers = {"Authorization": PEXELS_API_KEY}
-    clip_paths = []
+def Pixabay's video API ([https://pixabay.com/api/videos/?key=](https://pixabay.com/api/videos/?key=)...)
     for idx, query in enumerate(queries):
         url = f"https://api.pexels.com/videos/search?query={requests.utils.quote(query)}&orientation=portrait&size=medium&per_page=3"
         res = requests.get(url, headers=headers, timeout=15).json()
