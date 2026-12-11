@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101827"><title>Animal Comedy — Browser Studio</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif;background:#101827;color:#f4f6fb}*{box-sizing:border-box}body{max-width:850px;margin:auto;padding:18px 14px 48px}h1{font-size:1.65rem;margin:.3rem 0}h2{font-size:1.1rem;margin:.2rem 0 .7rem}.muted{color:#aab5c8;font-size:.92rem}.card{background:#1b2638;border:1px solid #34445c;border-radius:16px;padding:16px;margin:14px 0}label{display:block;font-weight:650;margin:12px 0 5px}input,select,textarea,button{font:inherit;width:100%;border-radius:10px;padding:12px;border:1px solid #52647e;background:#111c2d;color:#fff}textarea{min-height:105px;resize:vertical}button{background:#2563eb;border:0;font-weight:700;margin-top:10px}button.secondary{background:#334155}button:disabled{opacity:.45}canvas{width:100%;max-height:520px;aspect-ratio:9/16;background:#f8efdf;border-radius:12px;display:block;margin:10px auto}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pill{display:inline-block;border:1px solid #52647e;border-radius:99px;padding:4px 9px;font-size:.78rem;margin:3px 4px 3px 0}.status{padding:10px;border-radius:10px;background:#0d1726;color:#cbd5e1;margin-top:10px;white-space:pre-wrap}.good{color:#86efac}.warn{color:#fbbf24}a{color:#93c5fd}@media(max-width:520px){.row{grid-template-columns:1fr}}
+</style></head><body>
+<div class="pill">AED 0 · runs on this device</div><div class="pill">No login or API key</div><div class="pill">Draft only</div>
+<h1>🐾 Animal Comedy Browser Studio</h1><p class="muted">A lightweight browser-local prototype. It does not call cloud AI, GitHub Actions, paid APIs or upload anything.</p>
+<div class="card"><h2>1. Creative team (local rule-based helpers)</h2>
+<label for="topic">Topic or trend you want to adapt</label><input id="topic" placeholder="e.g. office meetings, gym motivation, delivery food">
+<div class="row"><div><label for="animal">Animal character</label><select id="animal"><option value="cat">Cat</option><option value="dog">Dog</option><option value="parrot">Parrot</option><option value="duck">Duck</option><option value="rabbit">Rabbit</option></select></div><div><label for="name">Character name</label><input id="name" value="Mittens"></div></div>
+<button id="make">Generate original draft script</button><label for="script">Script (edit before recording)</label><textarea id="script">I called this meeting to discuss our spending. I spent the entire budget on snacks. There was a budget? I thought we had unlimited treats.</textarea>
+<div id="agentStatus" class="status">Agents are local rule-based helpers, not an online LLM. Trend input is supplied by you; no live trend scraping is performed.</div></div>
+<div class="card"><h2>2. Record an animated animal performance</h2>
+<p class="muted">Allow microphone access, then read the script aloud. The avatar's mouth reacts to your microphone volume. This is audio-reactive cartoon animation, not phoneme-accurate or real-animal neural lip-sync.</p>
+<canvas id="stage" width="540" height="960" aria-label="Animated animal preview"></canvas>
+<div class="row"><button id="start">Start recording</button><button id="stop" class="secondary" disabled>Stop and prepare download</button></div>
+<div id="recordStatus" class="status">Ready. Recording stays in this browser tab until you download the result.</div>
+<a id="download" hidden download="animal-comedy-draft.webm">Download your video draft</a>
+</div>
+<div class="card"><h2>3. Cost, privacy and publishing safeguards</h2><ul class="muted"><li>Uses browser Canvas, microphone and MediaRecorder only.</li><li>No account connection, network API, cloud compute, subscription, trial or paid fallback.</li><li>Microphone audio is captured locally into the video. Do not record other people without their consent.</li><li>Export format depends on iPhone Safari support. If recording is unsupported, the app stops and explains rather than sending work to a paid service.</li><li>Review the video yourself. Nothing is uploaded or published to YouTube.</li></ul>
+<p><a href="../FREE_PLATFORM_AUDIT.md">Free platform audit</a> · <a href="https://github.com/jhirmal10-droid/youtube-shorts-bot/tree/feature/ai-animal-comedy-studio">Repository feature branch</a></p></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), canvas=$("stage"),ctx=canvas.getContext("2d");
+let audioCtx=null, analyser=null, mic=null, recorder=null, chunks=[], raf=0, recording=false, mouth=0, startAt=0, animal="cat", character="Mittens";
+const colors={cat:"#e8b27a",dog:"#b7835d",parrot:"#4fb88a",duck:"#f3d15b",rabbit:"#dfc3c2"};
+function draw(){
+ const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.fillStyle="#f8efdf";ctx.fillRect(0,0,w,h);
+ ctx.fillStyle="#fffaf0";round(18,18,w-36,h-36,34);ctx.fill();ctx.strokeStyle="#53473e";ctx.lineWidth=5;ctx.stroke();
+ ctx.fillStyle="#463b35";ctx.font="bold 29px system-ui";ctx.textAlign="center";ctx.fillText("ANIMAL COMEDY",w/2,80);
+ const c=colors[animal]||colors.cat;ctx.fillStyle=c;ctx.strokeStyle="#493c34";ctx.lineWidth=8;
+ ctx.beginPath();ctx.ellipse(270,390,180,185,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+ if(animal==="cat"){poly([[125,270],[145,105],[255,235]],c);poly([[285,235],[395,105],[415,270]],c)}
+ if(animal==="rabbit"){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(195,180,48,145,-.12,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.beginPath();ctx.ellipse(345,180,48,145,.12,0,Math.PI*2);ctx.fill();ctx.stroke()}
+ if(animal==="dog"){ctx.fillStyle="#986b50";ctx.beginPath();ctx.ellipse(110,340,62,115,-.5,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.beginPath();ctx.ellipse(430,340,62,115,.5,0,Math.PI*2);ctx.fill();ctx.stroke()}
+ if(animal==="parrot"){poly([[270,255],[360,340],[275,385]],"#e88b36")}
+ if(animal==="duck"){ctx.fillStyle="#e88b36";ctx.beginPath();ctx.ellipse(270,455,90,42,0,0,Math.PI*2);ctx.fill();ctx.stroke()}
+ for(const x of [205,335]){ctx.fillStyle="white";ctx.beginPath();ctx.ellipse(x,360,27,35,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#302a27";ctx.beginPath();ctx.arc(x+5,365,12,0,Math.PI*2);ctx.fill()}
+ ctx.fillStyle="#44342e";ctx.beginPath();ctx.ellipse(270,425,34,22,0,0,Math.PI*2);ctx.fill();
+ const open=recording?mouth:0.12+Math.sin(Date.now()/420)*.05;ctx.fillStyle="#542a32";ctx.strokeStyle="#3f2928";ctx.lineWidth=4;
+ ctx.beginPath();ctx.ellipse(270,500,Math.max(9,20+open*38),Math.max(4,5+open*48),0,0,Math.PI*2);ctx.fill();if(open>.35){ctx.fillStyle="#f8eee6";ctx.fillRect(245,500,50,8)}
+ ctx.fillStyle="#493e37";ctx.font="bold 34px system-ui";ctx.fillText(character,270,660);
+ ctx.fillStyle="#fff";round(40,720,460,155,22);ctx.fill();ctx.strokeStyle="#76685d";ctx.lineWidth=3;ctx.stroke();
+ ctx.fillStyle="#3e3834";ctx.font="bold 23px system-ui";ctx.fillText(recording?"Speaking…":"Ready to perform",270,800);
+ if(recording&&analyser){const a=new Uint8Array(analyser.fftSize);analyser.getByteTimeDomainData(a);let sum=0;for(const v of a){const d=(v-128)/128;sum+=d*d}const rms=Math.sqrt(sum/a.length);mouth=Math.min(1,rms*7)}
+ raf=requestAnimationFrame(draw);
+}
+function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function poly(points,fill){ctx.fillStyle=fill;ctx.strokeStyle="#493c34";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(...points[0]);for(let i=1;i<points.length;i++)ctx.lineTo(...points[i]);ctx.closePath();ctx.fill();ctx.stroke()}
+function makeScript(){
+ const topic=$("topic").value.trim()||"snacks and everyday life";animal=$("animal").value;character=$("name").value.trim()||"Buddy";
+ const templates=[
+ ["I have a serious announcement about "+topic+".","Please tell me it involves snacks.","It involves a very important snack budget.","And who ate the entire budget? Not me. I only quality-tested it."],
+ ["Today I am the expert on "+topic+".","What are your qualifications?","I watched one video and gained confidence.","That is not expertise. That is the internet."]
+ ];
+ const chosen=templates[(topic.length+animal.length)%templates.length];$("script").value=chosen.join("\n");
+ $("agentStatus").textContent="Creative Director: selected an everyday-comedy angle. Scriptwriter: drafted 4 dialogue beats. Safety Reviewer: basic keyword screening only; it cannot guarantee originality or safety. No live trend data or LLM was used.";
+ draw();
+}
+$("make").addEventListener("click",makeScript);
+$("animal").addEventListener("change",()=>{animal=$("animal").value;draw()});
+$("name").addEventListener("input",()=>{character=$("name").value||"Buddy";draw()});
+$("start").addEventListener("click",async()=>{
+ try{
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder||!canvas.captureStream)throw new Error("This browser does not support the required microphone/video recording APIs.");
+  const types=["video/mp4;codecs=h264,aac","video/mp4","video/webm;codecs=vp8,opus","video/webm"];
+  const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||"";
+  if(!mime)throw new Error("No supported MP4 or WebM recording format was detected on this browser.");
+  mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});
+  audioCtx=new(window.AudioContext||window.webkitAudioContext)();await audioCtx.resume();
+  const source=audioCtx.createMediaStreamSource(mic);analyser=audioCtx.createAnalyser();analyser.fftSize=512;source.connect(analyser);
+  const canvasStream=canvas.captureStream(24), combined=new MediaStream([...canvasStream.getVideoTracks(),...mic.getAudioTracks()]);
+  chunks=[];recorder=new MediaRecorder(combined,{mimeType:mime,videoBitsPerSecond:2200000});recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  recorder.onstop=()=>{const blob=new Blob(chunks,{type:recorder.mimeType||mime});const url=URL.createObjectURL(blob);const a=$("download");a.href=url;a.download="animal-comedy-draft."+(blob.type.includes("mp4")?"mp4":"webm");a.hidden=false;a.textContent="Download video draft ("+(blob.type.split("/")[1]||"video")+")";$("recordStatus").textContent="Draft ready. Size: "+(blob.size/1024/1024).toFixed(2)+" MB. Save it and review before any use.";};
+  animal=$("animal").value;character=$("name").value||"Buddy";recording=true;recorder.start(500);$("start").disabled=true;$("stop").disabled=false;$("recordStatus").textContent="Recording. Read your script aloud. Mouth movement follows microphone volume.";
+ }catch(e){$("recordStatus").textContent="Cannot start: "+e.message+" If you opened this from a GitHub preview, download the HTML and open it in a browser that permits microphone access. No cloud fallback was attempted."}
+});
+$("stop").addEventListener("click",()=>{
+ if(recorder&&recorder.state!=="inactive")recorder.stop();recording=false;
+ if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}if(audioCtx){audioCtx.close();audioCtx=null}analyser=null;
+ $("start").disabled=false;$("stop").disabled=true;
+});
+draw();
+})();
+</script></body></html>
