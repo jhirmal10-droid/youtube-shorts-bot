@@ -74,7 +74,7 @@ def main():
  videos=[]; report=[]
  for idx,(animal,name,text) in enumerate(lines,1):
   sd=WORK/f"scene_{idx:02d}"; fd=sd/"frames"; fd.mkdir(parents=True)
-  audio=sd/"voice.wav"; cmd(["espeak-ng","-s","150","-v","en-us","-w",str(audio),text])
+  audio=sd/"voice.wav"; cmd(["espeak-ng","-s","110","-v","en-us","-w",str(audio),text])
   duration=float(cmd(["ffprobe","-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",str(audio)]))+0.45
   events=visemes(text,duration); count=math.ceil(duration*FPS)
   for n in range(count):
