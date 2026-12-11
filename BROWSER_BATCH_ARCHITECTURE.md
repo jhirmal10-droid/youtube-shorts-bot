@@ -41,3 +41,23 @@ The GitHub file preview is not itself an execution environment. A static HTML fi
 - No generated MP4/WebM artifact has been verified from this prototype.
 
 Do not make the repository public, enable billing, run remote compute, merge, deploy, or publish to bypass these limitations. Keep the project draft-only and AED 0.
+
+
+## Integrated build-and-upload coordinator
+
+`build_and_upload.py --mode draft` calls the offline `browser_batch.py`
+renderer and creates a YouTube metadata review package. Despite the historical
+workflow name, this stage does not upload. It has no YouTube API client, OAuth
+token access, or upload function. The metadata package records
+`PENDING_USER_REVIEW` and `upload_authorized: false`.
+
+The new `.github/workflows/build-and-upload.yml` installs only FFmpeg,
+eSpeak NG and Pillow, renders the draft, and stores the output as a review
+artifact. It does not use Gemini, Pixabay, Edge TTS, Ollama, YouTube secrets,
+or cloud inference. It is manual-dispatch only. The job skips on private
+repositories to avoid uncertain GitHub Actions overage costs; this repo
+remains private, so no claim is made that this workflow can currently render
+inside GitHub Actions at AED 0.
+
+Publishing remains a separate manual action in YouTube Studio after the user
+reviews and explicitly approves the specific video.
