@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 from browser_batch import main as render_draft
@@ -29,6 +32,12 @@ def main() -> None:
     if args.mode != "draft":
         raise SystemExit("Publishing is disabled. Review and upload manually in YouTube Studio.")
 
+    if os.getenv("USE_API_ENRICHMENT", "0") == "1":
+        required = ("GEMINI_API_KEY", "PIXABAY_API_KEY")
+        missing = [name for name in required if not os.getenv(name, "").strip()]
+        if missing:
+            raise SystemExit("API draft mode stopped: missing required repository secrets: " + ", ".join(missing))
+        subprocess.run([sys.executable, "api_enrichment.py"], check=True)
     render_draft()
     report = json.loads(REPORT.read_text(encoding="utf-8"))
     title = str(report.get("title", "Funny Animal Moments #Shorts"))[:100]
@@ -54,7 +63,8 @@ def main() -> None:
             "method": "Manual upload through YouTube Studio after explicit user approval",
             "oauth_or_api_used": False,
         },
-        "cost_policy": "No paid APIs, cloud AI, stock-video APIs, or automatic paid fallbacks.",
+        "api_research_file": "output/api_research.json" if Path("output/api_research.json").exists() else None,
+        "cost_policy": "Gemini and Pixabay free-tier use only; provider billing must be disabled. No paid fallback. Pixabay results are source references, not rendered footage.",
     }
     METADATA.write_text(json.dumps(package, indent=2, ensure_ascii=False), encoding="utf-8")
     report["youtube_review_package"] = str(METADATA)
